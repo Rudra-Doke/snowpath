@@ -1,0 +1,52 @@
+
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+
+Description: SNOWPATH serverless backend - initial health API
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Architectures:
+      - x86_64
+    Timeout: 10
+    MemorySize: 128
+    Environment:
+      Variables:
+        ENVIRONMENT: production
+
+Resources:
+
+  SnowPathHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+      CorsConfiguration:
+        AllowOrigins:
+          - http://localhost:3000
+        AllowHeaders:
+          - content-type
+          - authorization
+        AllowMethods:
+          - GET
+          - OPTIONS
+        MaxAge: 300
+
+  SnowPathHealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: app.handler
+      Description: SNOWPATH initial health-check endpoint
+      Events:
+        HealthCheck:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowPathHttpApi
+            Path: /v1/health
+            Method: GET
+
+Outputs:
+  HealthApiUrl:
+    Description: SNOWPATH health-check endpoint
+    Value: !Sub "https://${SnowPathHttpApi}.execute-api.${AWS::Region}.amazonaws.com/v1/health"
