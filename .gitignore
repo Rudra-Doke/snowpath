@@ -1,0 +1,30 @@
+
+# Node.js dependencies
+**/node_modules/
+
+# Next.js generated files
+**/.next/
+**/out/
+
+# Production builds
+**/build/
+**/dist/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE configuration
+.idea/
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
