@@ -1,4 +1,3 @@
-
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -20,6 +19,8 @@ import {
 } from "lucide-react";
 
 import MapView from "@/components/MapView";
+
+import ApiStatus from "@/components/ApiStatus";
 
 const navigation = [
   { label: "Explore", href: "#explore", icon: Compass },
@@ -267,6 +268,8 @@ export default function Home() {
 
                 {/* Right information column */}
                 <aside className="space-y-5">
+                  <ApiStatus />
+
                   <section
                       id="route-planning"
                       className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_3px_18px_rgba(21,60,82,0.04)]"

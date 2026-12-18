@@ -30,3 +30,4 @@ venv/
 Thumbs.db
 
 **/.aws-sam/
+backend/env.local.json
