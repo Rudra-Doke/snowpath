@@ -1,22 +1,28 @@
-
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 
-Description: SNOWPATH serverless backend - initial health API
+Description: SNOWPATH accessibility, winter hazard, route feedback, and routing API
 
 Globals:
   Function:
     Runtime: python3.13
     Architectures:
       - x86_64
-    Timeout: 10
+    Timeout: 90
     MemorySize: 128
     Environment:
       Variables:
         ENVIRONMENT: production
 
+Parameters:
+  ORSApiKey:
+    Type: String
+    NoEcho: true
+    Description: HeiGIT OpenRouteService API key
+
 Resources:
 
+  # HTTP API
   SnowPathHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -29,16 +35,62 @@ Resources:
           - authorization
         AllowMethods:
           - GET
+          - POST
           - OPTIONS
         MaxAge: 300
 
+  # Single-table database for SNOWPATH
+  SnowPathDataTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: SnowPathData
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  # Main Python Lambda
   SnowPathHealthFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .
       Handler: app.handler
-      Description: SNOWPATH initial health-check endpoint
+      Description: SNOWPATH application API
+
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref SnowPathDataTable
+          ORS_API_KEY: !Ref ORSApiKey
+
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SnowPathDataTable
+
       Events:
+
         HealthCheck:
           Type: HttpApi
           Properties:
@@ -46,7 +98,62 @@ Resources:
             Path: /v1/health
             Method: GET
 
+        AccessibilityData:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowPathHttpApi
+            Path: /v1/accessibility
+            Method: GET
+
+        RouteCalculate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowPathHttpApi
+            Path: /v1/routes
+            Method: POST
+
+        HazardList:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowPathHttpApi
+            Path: /v1/hazards
+            Method: GET
+
+        HazardCreate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowPathHttpApi
+            Path: /v1/hazards
+            Method: POST
+
+        RouteFeedbackList:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowPathHttpApi
+            Path: /v1/feedback
+            Method: GET
+
+        RouteFeedbackCreate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowPathHttpApi
+            Path: /v1/feedback
+            Method: POST
+
 Outputs:
+
   HealthApiUrl:
-    Description: SNOWPATH health-check endpoint
+    Description: SNOWPATH health endpoint
     Value: !Sub "https://${SnowPathHttpApi}.execute-api.${AWS::Region}.amazonaws.com/v1/health"
+
+  HazardApiUrl:
+    Description: SNOWPATH winter hazard endpoint
+    Value: !Sub "https://${SnowPathHttpApi}.execute-api.${AWS::Region}.amazonaws.com/v1/hazards"
+
+  RoutingApiUrl:
+    Description: SNOWPATH route calculation endpoint
+    Value: !Sub "https://${SnowPathHttpApi}.execute-api.${AWS::Region}.amazonaws.com/v1/routes"
+
+  FeedbackApiUrl:
+    Description: SNOWPATH route feedback endpoint
+    Value: !Sub "https://${SnowPathHttpApi}.execute-api.${AWS::Region}.amazonaws.com/v1/feedback"

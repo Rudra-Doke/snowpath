@@ -26,7 +26,7 @@ export default function ApiStatus() {
         async function checkHealth() {
             try {
                 const response = await fetch(
-                    "http://127.0.0.1:3001/v1/health",
+                    "http://127.0.0.1:3002/v1/health",
                     {
                         method: "GET",
                         cache: "no-store",
