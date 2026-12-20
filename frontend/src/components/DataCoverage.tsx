@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { API_BASE } from "@/lib/api";
 import {
   Activity,
   AlertCircle,
@@ -58,8 +59,8 @@ const API_SOURCES: ApiSourceDefinition[] = [
   {
     id: "backend",
     name: "SNOWPATH backend",
-    description: "Local API health endpoint",
-    url: "http://127.0.0.1:3002/v1/health",
+    description: "SNOWPATH API health endpoint",
+    url: `${API_BASE}/health`,
     icon: Activity,
     dateFields: [],
   },
@@ -67,7 +68,7 @@ const API_SOURCES: ApiSourceDefinition[] = [
     id: "sidewalk",
     name: "Project Sidewalk",
     description: "Accessibility observations from the Madison dataset",
-    url: "http://127.0.0.1:3002/v1/accessibility",
+    url: `${API_BASE}/accessibility`,
     icon: Database,
     countUnit: "observations",
     dateFields: ["labelDate", "imageCaptureDate"],
@@ -76,7 +77,7 @@ const API_SOURCES: ApiSourceDefinition[] = [
     id: "hazards",
     name: "Winter hazard reports",
     description: "Community reports of snow, ice and access barriers",
-    url: "http://127.0.0.1:3002/v1/hazards?limit=200",
+    url: `${API_BASE}/hazards?limit=200`,
     icon: CloudSnow,
     countUnit: "community reports",
     dateFields: ["observedAt"],
@@ -85,7 +86,7 @@ const API_SOURCES: ApiSourceDefinition[] = [
     id: "feedback",
     name: "Route feedback",
     description: "Community passability and route experiences",
-    url: "http://127.0.0.1:3002/v1/feedback?limit=200",
+    url: `${API_BASE}/feedback?limit=200`,
     icon: MessageSquare,
     countUnit: "community entries",
     dateFields: ["createdAt"],

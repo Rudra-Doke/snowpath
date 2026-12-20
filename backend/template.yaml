@@ -20,6 +20,11 @@ Parameters:
     NoEcho: true
     Description: HeiGIT OpenRouteService API key
 
+  FrontendOrigin:
+    Type: String
+    Default: "http://localhost:3000"
+    Description: Browser origin allowed to call the SNOWPATH API
+
 Resources:
 
   # HTTP API
@@ -29,7 +34,7 @@ Resources:
       StageName: "$default"
       CorsConfiguration:
         AllowOrigins:
-          - http://localhost:3000
+          - !Ref FrontendOrigin
         AllowHeaders:
           - content-type
           - authorization
@@ -84,6 +89,7 @@ Resources:
         Variables:
           TABLE_NAME: !Ref SnowPathDataTable
           ORS_API_KEY: !Ref ORSApiKey
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
 
       Policies:
         - DynamoDBCrudPolicy:

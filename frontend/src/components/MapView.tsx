@@ -9,6 +9,7 @@ import type {
 } from "leaflet";
 
 import { useTheme } from "@/components/ThemeProvider";
+import { API_BASE } from "@/lib/api";
 
 export type RoutePoint = [number, number]; // [longitude, latitude]
 
@@ -24,6 +25,7 @@ interface MapViewProps {
     onMapPointSelect: (point: RoutePoint) => void;
     routeGeometry: RouteGeometry | null;
     journeyProgress?: number | null;
+    journeyRunning?: boolean;
     hazardSelectionMode?: boolean;
     hazardPoint?: RoutePoint | null;
     onHazardLocationSelect?: (point: RoutePoint) => void;
@@ -74,7 +76,6 @@ interface HazardResponse {
     features: HazardReport[];
 }
 
-const API_BASE = "http://127.0.0.1:3002/v1";
 
 const MADISON_BOUNDS = {
     south: 43.12942069,
@@ -303,6 +304,7 @@ export default function MapView({
                                     onMapPointSelect,
                                     routeGeometry,
                                     journeyProgress = null,
+                                    journeyRunning = false,
                                     hazardSelectionMode = false,
                                     hazardPoint = null,
                                     onHazardLocationSelect,
@@ -318,6 +320,7 @@ export default function MapView({
 
     const hazardLayer = useRef<LayerGroup | null>(null);
     const routeLayer = useRef<LayerGroup | null>(null);
+    const routeFlowLayer = useRef<LayerGroup | null>(null);
     const journeyLayer = useRef<LayerGroup | null>(null);
     const selectionLayer = useRef<LayerGroup | null>(null);
 
@@ -845,12 +848,10 @@ export default function MapView({
         async function drawRoute() {
             const map = mapRef.current;
 
-            if (!map) return;
-
             routeLayer.current?.remove();
             routeLayer.current = null;
 
-            if (!routeGeometry) return;
+            if (!map || !routeGeometry) return;
 
             const L = await import("leaflet");
 
@@ -863,6 +864,8 @@ export default function MapView({
                         : "#168F83",
                     weight: 6,
                     opacity: 0.92,
+                    lineCap: "round",
+                    lineJoin: "round",
                 },
             }).addTo(map);
 
@@ -887,6 +890,48 @@ export default function MapView({
         };
     }, [routeGeometry]);
 
+    useEffect(() => {
+        let cancelled = false;
+
+        async function drawRouteFlow() {
+            const map = mapRef.current;
+
+            routeFlowLayer.current?.remove();
+            routeFlowLayer.current = null;
+
+            if (!map || !routeGeometry || !journeyRunning) return;
+
+            const L = await import("leaflet");
+
+            if (cancelled || !mapRef.current) return;
+
+            const layer = L.geoJSON(routeGeometry as never, {
+                style: {
+                    color: resolvedMapThemeRef.current === "dark"
+                        ? "#C5A8FF"
+                        : "#168F83",
+                    weight: 8,
+                    opacity: 0.9,
+                    dashArray: "13 19",
+                    lineCap: "round",
+                    lineJoin: "round",
+                    className: "route-flow",
+                },
+            }).addTo(map);
+
+            routeFlowLayer.current = layer as unknown as LayerGroup;
+        }
+
+        drawRouteFlow().catch((error) => {
+            console.error("Route flow update failed:", error);
+        });
+
+        return () => {
+            cancelled = true;
+            routeFlowLayer.current?.remove();
+            routeFlowLayer.current = null;
+        };
+    }, [routeGeometry, journeyRunning]);
     /* =====================================================
        SIMULATED JOURNEY MARKER
        ===================================================== */
