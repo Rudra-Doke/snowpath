@@ -320,6 +320,7 @@ export default function MapView({
 
     const hazardLayer = useRef<LayerGroup | null>(null);
     const routeLayer = useRef<LayerGroup | null>(null);
+    const routeFlowLayer = useRef<LayerGroup | null>(null);
     const journeyLayer = useRef<LayerGroup | null>(null);
     const selectionLayer = useRef<LayerGroup | null>(null);
 
@@ -847,51 +848,31 @@ export default function MapView({
         async function drawRoute() {
             const map = mapRef.current;
 
-            if (!map) return;
-
             routeLayer.current?.remove();
             routeLayer.current = null;
 
-            if (!routeGeometry) return;
+            if (!map || !routeGeometry) return;
 
             const L = await import("leaflet");
 
             if (cancelled || !mapRef.current) return;
 
-            const routeGroup = L.layerGroup();
-            const routeColor = resolvedMapThemeRef.current === "dark"
-                ? "#C5A8FF"
-                : "#168F83";
-
-            const baseRoute = L.geoJSON(routeGeometry as never, {
+            const layer = L.geoJSON(routeGeometry as never, {
                 style: {
-                    color: routeColor,
+                    color: resolvedMapThemeRef.current === "dark"
+                        ? "#C5A8FF"
+                        : "#168F83",
                     weight: 6,
                     opacity: 0.92,
                     lineCap: "round",
                     lineJoin: "round",
                 },
-            }).addTo(routeGroup);
+            }).addTo(map);
 
-            if (journeyRunning) {
-                L.geoJSON(routeGeometry as never, {
-                    style: {
-                        color: routeColor,
-                        weight: 8,
-                        opacity: 0.9,
-                        dashArray: "13 19",
-                        lineCap: "round",
-                        lineJoin: "round",
-                        className: "route-flow",
-                    },
-                }).addTo(routeGroup);
-            }
-
-            routeGroup.addTo(map);
-            routeLayer.current = routeGroup;
+            routeLayer.current = layer as unknown as LayerGroup;
 
             try {
-                map.fitBounds(baseRoute.getBounds(), {
+                map.fitBounds(layer.getBounds(), {
                     padding: [55, 55],
                     maxZoom: 17,
                 });
@@ -907,8 +888,50 @@ export default function MapView({
         return () => {
             cancelled = true;
         };
-    }, [routeGeometry, journeyRunning]);
+    }, [routeGeometry]);
 
+    useEffect(() => {
+        let cancelled = false;
+
+        async function drawRouteFlow() {
+            const map = mapRef.current;
+
+            routeFlowLayer.current?.remove();
+            routeFlowLayer.current = null;
+
+            if (!map || !routeGeometry || !journeyRunning) return;
+
+            const L = await import("leaflet");
+
+            if (cancelled || !mapRef.current) return;
+
+            const layer = L.geoJSON(routeGeometry as never, {
+                style: {
+                    color: resolvedMapThemeRef.current === "dark"
+                        ? "#C5A8FF"
+                        : "#168F83",
+                    weight: 8,
+                    opacity: 0.9,
+                    dashArray: "13 19",
+                    lineCap: "round",
+                    lineJoin: "round",
+                    className: "route-flow",
+                },
+            }).addTo(map);
+
+            routeFlowLayer.current = layer as unknown as LayerGroup;
+        }
+
+        drawRouteFlow().catch((error) => {
+            console.error("Route flow update failed:", error);
+        });
+
+        return () => {
+            cancelled = true;
+            routeFlowLayer.current?.remove();
+            routeFlowLayer.current = null;
+        };
+    }, [routeGeometry, journeyRunning]);
     /* =====================================================
        SIMULATED JOURNEY MARKER
        ===================================================== */

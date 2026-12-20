@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
-  CheckCircle2,
   ChevronDown,
   CircleHelp,
   Compass,
