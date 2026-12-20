@@ -672,3 +672,25 @@ button {
 .frostline-dashboard .leaflet-container a.leaflet-popup-close-button:hover {
   color: var(--text-primary) !important;
 }
+
+
+/* Moving route highlight during the demo journey. */
+.frostline-dashboard .leaflet-overlay-pane path.route-flow {
+  stroke-dasharray: 13 19;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(43, 174, 155, 0.62))
+    drop-shadow(0 0 7px rgba(43, 174, 155, 0.28));
+  animation: route-flow 1.15s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes route-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -64; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frostline-dashboard .leaflet-overlay-pane path.route-flow {
+    animation: none;
+  }
+}

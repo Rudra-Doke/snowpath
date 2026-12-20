@@ -16,7 +16,6 @@ import {
   MessageSquare,
   Navigation,
   Route,
-  Search,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -25,8 +24,8 @@ import {
 
 import MapView, { type RouteGeometry, type RoutePoint } from "@/components/MapView";
 
-import ApiStatus from "@/components/ApiStatus";
 import DataCoverage from "@/components/DataCoverage";
+import { API_BASE } from "@/lib/api";
 
 const navigation = [
   { label: "Explore", href: "#explore", icon: Compass },
@@ -160,7 +159,7 @@ export default function Home() {
     setHazardsError("");
 
     try {
-      const response = await fetch("http://127.0.0.1:3002/v1/hazards?limit=200", {
+      const response = await fetch(`${API_BASE}/hazards?limit=200`, {
         method: "GET",
         cache: "no-store",
       });
@@ -191,7 +190,7 @@ export default function Home() {
     setFeedbackError("");
 
     try {
-      const response = await fetch("http://127.0.0.1:3002/v1/feedback?limit=200", {
+      const response = await fetch(`${API_BASE}/feedback?limit=200`, {
         method: "GET",
         cache: "no-store",
       });
@@ -254,7 +253,7 @@ export default function Home() {
     setHazardSubmitting(true);
 
     try {
-      const response = await fetch("http://127.0.0.1:3002/v1/hazards", {
+      const response = await fetch(`${API_BASE}/hazards`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -309,7 +308,7 @@ export default function Home() {
           destinationPoint: destinationPoint ?? undefined,
         } : {}),
       };
-      const response = await fetch("http://127.0.0.1:3002/v1/feedback", {
+      const response = await fetch(`${API_BASE}/feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -424,7 +423,7 @@ export default function Home() {
     setJourneyProgress(null);
     setJourneyRunning(false);
     try {
-      const response = await fetch("http://127.0.0.1:3002/v1/routes", {
+      const response = await fetch(`${API_BASE}/routes`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ profile: "wheelchair", coordinates: [startPoint, destinationPoint] }),
@@ -557,16 +556,6 @@ export default function Home() {
                 <span className="font-bold tracking-wider">SNOWPATH</span>
               </div>
 
-              <div className="hidden max-w-md flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-[#F8FAFB] px-4 py-2.5 md:flex">
-                <Search size={17} className="text-slate-400" />
-                <span className="text-sm text-slate-400">
-                Search locations in Madison...
-              </span>
-                <span className="ml-auto rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] text-slate-400">
-                MAP
-              </span>
-              </div>
-
               <div className="ml-auto flex items-center gap-3">
                 <div className="hidden items-center gap-2 rounded-full border border-[#DCEAE6] bg-[#F2F8F5] px-3 py-2 sm:flex">
                   <span className="h-2 w-2 rounded-full bg-[#26785B]" />
@@ -577,22 +566,13 @@ export default function Home() {
 
                 <ThemeSwitcher />
 
-                <button
-                    type="button"
-                    aria-label="Help"
 
-                    className="rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50"
-                >
-                  <CircleHelp size={18} />
-                </button>
 
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D9EFF3] text-sm font-bold text-[#153C52]">
-                  S
-                </div>
+
               </div>
             </header>
 
-            <div className="mx-auto max-w-[1600px] space-y-6 p-5 md:p-8">
+            <div className="mx-auto max-w-[1600px] space-y-5 p-5 md:p-7">
               {/* Page heading */}
               <section
                   id="explore"
@@ -622,7 +602,8 @@ export default function Home() {
               </section>
 
               {/* Main grid */}
-              <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="min-w-0 space-y-5">
                 {/* Map workspace */}
                 <section id="map-workspace" className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_3px_18px_rgba(21,60,82,0.04)]">
                   <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center">
@@ -634,16 +615,10 @@ export default function Home() {
                         Real-world street geography · OpenStreetMap
                       </p>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                    <span className="flex items-center gap-1.5 rounded-full bg-[#F0F7F3] px-3 py-1.5 text-[11px] font-semibold text-[#26785B]">
-                      <CheckCircle2 size={13} />
-                      Base map configured
-                    </span>
-                    </div>
                   </div>
 
                   <div className="bg-[#EAF1F2] p-2">
+
                     <MapView
                         startPoint={startPoint}
                         destinationPoint={destinationPoint}
@@ -651,6 +626,7 @@ export default function Home() {
                         onMapPointSelect={handleMapPointSelect}
                         routeGeometry={selectedRoute?.geometry ?? null}
                         journeyProgress={journeyProgress}
+                        journeyRunning={journeyRunning}
                         hazardSelectionMode={hazardMapPicking}
                         hazardPoint={hazardPoint}
                         onHazardLocationSelect={handleHazardLocationSelect}
@@ -666,144 +642,6 @@ export default function Home() {
                     </p>
                   </div>
                 </section>
-
-                {/* Right information column */}
-                <aside className="space-y-5">
-                  <ApiStatus />
-
-                  <section
-                      id="route-planning"
-                      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_3px_18px_rgba(21,60,82,0.04)]"
-                  >
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-[#153C52]">
-                        Plan a route
-                      </h3>
-                      <Route size={19} className="text-[#26785B]" />
-                    </div>
-
-                    <p className="mt-2 text-xs leading-5 text-slate-500">
-                      Choose two points inside the Madison pilot area to calculate a wheelchair-accessible network route.
-                    </p>
-
-                    <div className="mt-5 space-y-3">
-                      <div className="rounded-xl border border-slate-200 bg-[#F9FBFB] p-3">
-                        <p className="text-[10px] font-bold tracking-wider text-slate-400">
-                          STARTING POINT
-                        </p>
-                        <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                          <MapPin size={16} className="shrink-0 text-[#26785B]" />
-                          <span className="min-w-0 break-all">{formatCoordinate(startPoint)}</span>
-                        </div>
-                        <button type="button" onClick={() => setSelectionMode("start")} className="mt-3 w-full rounded-lg border border-[#CFE1DA] px-3 py-2 text-xs font-semibold text-[#26785B] hover:bg-[#F0F7F3]">
-                          Select starting point on map
-                        </button>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200 bg-[#F9FBFB] p-3">
-                        <p className="text-[10px] font-bold tracking-wider text-slate-400">
-                          DESTINATION
-                        </p>
-                        <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                          <Flag size={16} className="shrink-0 text-[#B75D35]" />
-                          <span className="min-w-0 break-all">{formatCoordinate(destinationPoint)}</span>
-                        </div>
-                        <button type="button" onClick={() => setSelectionMode("destination")} className="mt-3 w-full rounded-lg border border-[#EBD9C8] px-3 py-2 text-xs font-semibold text-[#A65B2B] hover:bg-[#FFF8ED]">
-                          Select destination on map
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#FFF8ED] p-3">
-                      <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#B75D35]" />
-                      <p className="text-xs leading-5 text-[#87552A]">
-                        {selectionMode ? `Click anywhere inside the Madison pilot boundary to choose the ${selectionMode === "start" ? "starting point" : "destination"}.` : "Route calculations use mapped wheelchair network attributes, not live proof of sidewalk conditions."}
-                      </p>
-                    </div>
-
-                    {routeError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs leading-5 text-red-700">{routeError}</p>}
-
-                    <button
-                        type="button"
-                        onClick={calculateRoute}
-                        disabled={!startPoint || !destinationPoint || routeLoading}
-                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#153C52] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#20536D] disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Navigation size={16} />
-                      {routeLoading ? "Calculating route..." : "Calculate wheelchair route"}
-                    </button>
-
-                    {(startPoint || destinationPoint || routeResult) && (
-                        <button type="button" onClick={resetRoute} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                          Clear route selection
-                        </button>
-                    )}
-
-                    {routeResult && routeResult.routes.length > 0 && (
-                        <div className="mt-4 space-y-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm font-bold text-[#153C52]">Returned wheelchair routes</p>
-                            <span className="rounded-full bg-[#F0F7F3] px-2 py-1 text-[10px] font-semibold text-[#26785B]">{routeResult.routeCount} returned</span>
-                          </div>
-                          {routeResult.routes.map((route) => {
-                            const isSelected = route.routeId === selectedRoute?.routeId;
-                            return (
-                                <button key={route.routeId} type="button" onClick={() => { setSelectedRouteId(route.routeId); setJourneyProgress(null); setJourneyRunning(false); }}
-                                        aria-pressed={isSelected}
-                                        className={`w-full rounded-xl border p-3 text-left transition ${isSelected ? "border-[#26785B] bg-[#F0F7F3] ring-1 ring-[#26785B]/20" : "border-slate-200 bg-white hover:border-slate-300"}`}>
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-sm font-semibold text-[#153C52]">{route.label || `Route ${route.routeNumber}`}</span>
-                                    <span className="text-[10px] font-semibold text-[#26785B]">{isSelected ? "Selected" : "View route"}</span>
-                                  </div>
-                                  <div className="mt-2 grid grid-cols-2 gap-3">
-                                    <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Distance</p><p className="text-base font-bold text-[#153C52]">{(route.distanceMeters / 1000).toFixed(2)} km</p></div>
-                                    <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Estimated time</p><p className="text-base font-bold text-[#153C52]">{Math.round(route.durationSeconds / 60)} min</p></div>
-                                  </div>
-                                  {route.evidence && <p className="mt-2 text-[11px] text-slate-600">{route.evidence.accessibility.nearbyObservationCount} nearby accessibility observations · {route.evidence.winterHazards.nearbyActiveReportCount} nearby active winter reports</p>}
-                                </button>
-                            );
-                          })}
-                          {routeResult.routeCount < (routeResult.requestedRouteCount ?? 1) && <p className="rounded-lg bg-[#FFF8ED] p-3 text-[11px] leading-5 text-[#87552A]">The routing provider returned {routeResult.routeCount} of {routeResult.requestedRouteCount ?? routeResult.routeCount} requested routes for these points. SNOWPATH will not invent missing alternatives.</p>}
-                        </div>
-                    )}
-
-                    {selectedRoute && (
-                        <div className="mt-3 rounded-xl border border-[#CFE1DA] bg-[#F3F8F5] p-4">
-                          <div className="flex items-center justify-between gap-2"><p className="text-sm font-bold text-[#153C52]">Selected route evidence</p><span className="rounded-full bg-white px-2 py-1 text-[10px] font-semibold text-[#26785B]">Live API</span></div>
-                          {selectedRoute.evidence ? (
-                              <>
-                                <div className="mt-3 grid grid-cols-2 gap-3">
-                                  <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Accessibility observations</p><p className="mt-1 text-lg font-bold text-[#153C52]">{selectedRoute.evidence.accessibility.nearbyObservationCount}</p><p className="text-[10px] text-slate-500">within 35 m of route</p></div>
-                                  <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Active winter reports</p><p className="mt-1 text-lg font-bold text-[#153C52]">{selectedRoute.evidence.winterHazards.nearbyActiveReportCount}</p><p className="text-[10px] text-slate-500">within 35 m of route</p></div>
-                                </div>
-                                <div className="mt-3 rounded-lg bg-white p-3 text-[11px] leading-5 text-slate-600"><strong>Evidence availability:</strong> Accessibility {selectedRoute.evidence.accessibility.status.toLowerCase()} · Winter reports {selectedRoute.evidence.winterHazards.status.toLowerCase()}.</div>
-                                <p className="mt-3 text-[11px] leading-5 text-slate-600">{selectedRoute.evidence.coverage.interpretation}</p>
-                                <p className="mt-2 text-[11px] leading-5 text-slate-600">{selectedRoute.evidence.winterHazards.note}</p>
-                              </>
-                          ) : <p className="mt-3 text-xs text-slate-600">Route evidence is not available for this response.</p>}
-                          <p className="mt-3 text-[11px] leading-5 text-slate-600">{routeResult?.disclaimer}</p>
-                          <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
-                            <div className="flex items-center justify-between gap-2"><strong className="text-xs text-[#153C52]">Journey preview</strong><span className="text-[10px] font-semibold text-[#A65B2B]">SIMULATED · NOT GPS</span></div>
-                            <p className="mt-1 text-[11px] leading-5 text-slate-500">Animate a demo marker along this route. It does not represent a real person or live location.</p>
-                            {journeyProgress == null || journeyProgress >= 1 ? (
-                                <button type="button" onClick={() => { setJourneyProgress(0); setJourneyRunning(true); }} className="mt-3 w-full rounded-lg bg-[#153C52] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#20536D]">Start simulated journey</button>
-                            ) : (
-                                <div className="mt-3 flex gap-2"><button type="button" onClick={() => setJourneyRunning((running) => !running)} className="flex-1 rounded-lg bg-[#153C52] px-3 py-2.5 text-xs font-semibold text-white">{journeyRunning ? "Pause" : "Resume"}</button><button type="button" onClick={() => { setJourneyRunning(false); setJourneyProgress(null); }} className="rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600">Stop</button></div>
-                            )}
-                            {journeyProgress != null && <div className="mt-3"><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#26785B] transition-all" style={{ width: `${Math.round(journeyProgress * 100)}%` }} /></div><p className="mt-1 text-right text-[10px] text-slate-500">{Math.round(journeyProgress * 100)}% of simulated route</p></div>}
-                          </div>
-                        </div>
-                    )}
-                  </section>
-
-                  <DataCoverage
-                    routeInfo={routeResult ? {
-                      provider: routeResult.provider,
-                      routeCount: routeResult.routeCount,
-                    } : null}
-                  />
-                </aside>
-              </div>
 
               {/* Community hazard reports workspace */}
               <section id="reports" className="scroll-mt-28 space-y-5">
@@ -1032,6 +870,145 @@ export default function Home() {
                   </section>
                 </div>
               </section>
+
+                </div>
+
+                {/* Right information column */}
+                <aside className="space-y-5">
+
+                  <section
+                      id="route-planning"
+                      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_3px_18px_rgba(21,60,82,0.04)]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-[#153C52]">
+                        Plan a route
+                      </h3>
+                      <Route size={19} className="text-[#26785B]" />
+                    </div>
+
+                    <p className="mt-2 text-xs leading-5 text-slate-500">
+                      Choose two points inside the Madison pilot area to calculate a wheelchair-accessible network route.
+                    </p>
+
+                    <div className="mt-5 space-y-3">
+                      <div className="rounded-xl border border-slate-200 bg-[#F9FBFB] p-3">
+                        <p className="text-[10px] font-bold tracking-wider text-slate-400">
+                          STARTING POINT
+                        </p>
+                        <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+                          <MapPin size={16} className="shrink-0 text-[#26785B]" />
+                          <span className="min-w-0 break-all">{formatCoordinate(startPoint)}</span>
+                        </div>
+                        <button type="button" onClick={() => setSelectionMode("start")} className="mt-3 w-full rounded-lg border border-[#CFE1DA] px-3 py-2 text-xs font-semibold text-[#26785B] hover:bg-[#F0F7F3]">
+                          Select starting point on map
+                        </button>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-200 bg-[#F9FBFB] p-3">
+                        <p className="text-[10px] font-bold tracking-wider text-slate-400">
+                          DESTINATION
+                        </p>
+                        <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+                          <Flag size={16} className="shrink-0 text-[#B75D35]" />
+                          <span className="min-w-0 break-all">{formatCoordinate(destinationPoint)}</span>
+                        </div>
+                        <button type="button" onClick={() => setSelectionMode("destination")} className="mt-3 w-full rounded-lg border border-[#EBD9C8] px-3 py-2 text-xs font-semibold text-[#A65B2B] hover:bg-[#FFF8ED]">
+                          Select destination on map
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#FFF8ED] p-3">
+                      <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#B75D35]" />
+                      <p className="text-xs leading-5 text-[#87552A]">
+                        {selectionMode ? `Click anywhere inside the Madison pilot boundary to choose the ${selectionMode === "start" ? "starting point" : "destination"}.` : "Route calculations use mapped wheelchair network attributes, not live proof of sidewalk conditions."}
+                      </p>
+                    </div>
+
+                    {routeError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs leading-5 text-red-700">{routeError}</p>}
+
+                    <button
+                        type="button"
+                        onClick={calculateRoute}
+                        disabled={!startPoint || !destinationPoint || routeLoading}
+                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#153C52] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#20536D] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Navigation size={16} />
+                      {routeLoading ? "Calculating route..." : "Calculate wheelchair route"}
+                    </button>
+
+                    {(startPoint || destinationPoint || routeResult) && (
+                        <button type="button" onClick={resetRoute} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                          Clear route selection
+                        </button>
+                    )}
+
+                    {routeResult && routeResult.routes.length > 0 && (
+                        <div className="mt-4 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-bold text-[#153C52]">Returned wheelchair routes</p>
+                            <span className="rounded-full bg-[#F0F7F3] px-2 py-1 text-[10px] font-semibold text-[#26785B]">{routeResult.routeCount} returned</span>
+                          </div>
+                          {routeResult.routes.map((route) => {
+                            const isSelected = route.routeId === selectedRoute?.routeId;
+                            return (
+                                <button key={route.routeId} type="button" onClick={() => { setSelectedRouteId(route.routeId); setJourneyProgress(null); setJourneyRunning(false); }}
+                                        aria-pressed={isSelected}
+                                        className={`w-full rounded-xl border p-3 text-left transition ${isSelected ? "border-[#26785B] bg-[#F0F7F3] ring-1 ring-[#26785B]/20" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-sm font-semibold text-[#153C52]">{route.label || `Route ${route.routeNumber}`}</span>
+                                    <span className="text-[10px] font-semibold text-[#26785B]">{isSelected ? "Selected" : "View route"}</span>
+                                  </div>
+                                  <div className="mt-2 grid grid-cols-2 gap-3">
+                                    <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Distance</p><p className="text-base font-bold text-[#153C52]">{(route.distanceMeters / 1000).toFixed(2)} km</p></div>
+                                    <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Estimated time</p><p className="text-base font-bold text-[#153C52]">{Math.round(route.durationSeconds / 60)} min</p></div>
+                                  </div>
+                                  {route.evidence && <p className="mt-2 text-[11px] text-slate-600">{route.evidence.accessibility.nearbyObservationCount} nearby accessibility observations · {route.evidence.winterHazards.nearbyActiveReportCount} nearby active winter reports</p>}
+                                </button>
+                            );
+                          })}
+                          {routeResult.routeCount < (routeResult.requestedRouteCount ?? 1) && <p className="rounded-lg bg-[#FFF8ED] p-3 text-[11px] leading-5 text-[#87552A]">The routing provider returned {routeResult.routeCount} of {routeResult.requestedRouteCount ?? routeResult.routeCount} requested routes for these points. SNOWPATH will not invent missing alternatives.</p>}
+                        </div>
+                    )}
+
+                    {selectedRoute && (
+                        <div className="mt-3 rounded-xl border border-[#CFE1DA] bg-[#F3F8F5] p-4">
+                          <div className="flex items-center justify-between gap-2"><p className="text-sm font-bold text-[#153C52]">Selected route evidence</p><span className="rounded-full bg-white px-2 py-1 text-[10px] font-semibold text-[#26785B]">Live API</span></div>
+                          {selectedRoute.evidence ? (
+                              <>
+                                <div className="mt-3 grid grid-cols-2 gap-3">
+                                  <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Accessibility observations</p><p className="mt-1 text-lg font-bold text-[#153C52]">{selectedRoute.evidence.accessibility.nearbyObservationCount}</p><p className="text-[10px] text-slate-500">within 35 m of route</p></div>
+                                  <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Active winter reports</p><p className="mt-1 text-lg font-bold text-[#153C52]">{selectedRoute.evidence.winterHazards.nearbyActiveReportCount}</p><p className="text-[10px] text-slate-500">within 35 m of route</p></div>
+                                </div>
+                                <div className="mt-3 rounded-lg bg-white p-3 text-[11px] leading-5 text-slate-600"><strong>Evidence availability:</strong> Accessibility {selectedRoute.evidence.accessibility.status.toLowerCase()} · Winter reports {selectedRoute.evidence.winterHazards.status.toLowerCase()}.</div>
+                                <p className="mt-3 text-[11px] leading-5 text-slate-600">{selectedRoute.evidence.coverage.interpretation}</p>
+                                <p className="mt-2 text-[11px] leading-5 text-slate-600">{selectedRoute.evidence.winterHazards.note}</p>
+                              </>
+                          ) : <p className="mt-3 text-xs text-slate-600">Route evidence is not available for this response.</p>}
+                          <p className="mt-3 text-[11px] leading-5 text-slate-600">{routeResult?.disclaimer}</p>
+                          <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
+                            <div className="flex items-center justify-between gap-2"><strong className="text-xs text-[#153C52]">Journey preview</strong><span className="text-[10px] font-semibold text-[#A65B2B]">SIMULATED · NOT GPS</span></div>
+                            <p className="mt-1 text-[11px] leading-5 text-slate-500">Animate a demo marker along this route. It does not represent a real person or live location.</p>
+                            {journeyProgress == null || journeyProgress >= 1 ? (
+                                <button type="button" onClick={() => { setJourneyProgress(0); setJourneyRunning(true); }} className="mt-3 w-full rounded-lg bg-[#153C52] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#20536D]">Start simulated journey</button>
+                            ) : (
+                                <div className="mt-3 flex gap-2"><button type="button" onClick={() => setJourneyRunning((running) => !running)} className="flex-1 rounded-lg bg-[#153C52] px-3 py-2.5 text-xs font-semibold text-white">{journeyRunning ? "Pause" : "Resume"}</button><button type="button" onClick={() => { setJourneyRunning(false); setJourneyProgress(null); }} className="rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600">Stop</button></div>
+                            )}
+                            {journeyProgress != null && <div className="mt-3"><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#26785B] transition-all" style={{ width: `${Math.round(journeyProgress * 100)}%` }} /></div><p className="mt-1 text-right text-[10px] text-slate-500">{Math.round(journeyProgress * 100)}% of simulated route</p></div>}
+                          </div>
+                        </div>
+                    )}
+                  </section>
+
+                  <DataCoverage
+                    routeInfo={routeResult ? {
+                      provider: routeResult.provider,
+                      routeCount: routeResult.routeCount,
+                    } : null}
+                  />
+                </aside>
+              </div>
 
               {/* Community route feedback workspace */}
               <section id="feedback" className="scroll-mt-28 space-y-5">

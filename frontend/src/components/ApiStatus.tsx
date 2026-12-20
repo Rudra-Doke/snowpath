@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { API_BASE } from "@/lib/api";
 import { Activity, CheckCircle2, CircleX, Loader2 } from "lucide-react";
 
 type HealthResponse = {
@@ -26,7 +27,7 @@ export default function ApiStatus() {
         async function checkHealth() {
             try {
                 const response = await fetch(
-                    "http://127.0.0.1:3002/v1/health",
+                    `${API_BASE}/health`,
                     {
                         method: "GET",
                         cache: "no-store",
@@ -107,7 +108,7 @@ export default function ApiStatus() {
 
                 {connection === "error" && (
                     <p className="text-sm text-red-600">
-                        API unavailable. Check that the local SAM server is running.
+                        API unavailable. Check the configured SNOWPATH backend URL.
                     </p>
                 )}
             </div>

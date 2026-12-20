@@ -9,6 +9,7 @@ import type {
 } from "leaflet";
 
 import { useTheme } from "@/components/ThemeProvider";
+import { API_BASE } from "@/lib/api";
 
 export type RoutePoint = [number, number]; // [longitude, latitude]
 
@@ -24,6 +25,7 @@ interface MapViewProps {
     onMapPointSelect: (point: RoutePoint) => void;
     routeGeometry: RouteGeometry | null;
     journeyProgress?: number | null;
+    journeyRunning?: boolean;
     hazardSelectionMode?: boolean;
     hazardPoint?: RoutePoint | null;
     onHazardLocationSelect?: (point: RoutePoint) => void;
@@ -74,7 +76,6 @@ interface HazardResponse {
     features: HazardReport[];
 }
 
-const API_BASE = "http://127.0.0.1:3002/v1";
 
 const MADISON_BOUNDS = {
     south: 43.12942069,
@@ -303,6 +304,7 @@ export default function MapView({
                                     onMapPointSelect,
                                     routeGeometry,
                                     journeyProgress = null,
+                                    journeyRunning = false,
                                     hazardSelectionMode = false,
                                     hazardPoint = null,
                                     onHazardLocationSelect,
@@ -856,20 +858,40 @@ export default function MapView({
 
             if (cancelled || !mapRef.current) return;
 
-            const layer = L.geoJSON(routeGeometry as never, {
+            const routeGroup = L.layerGroup();
+            const routeColor = resolvedMapThemeRef.current === "dark"
+                ? "#C5A8FF"
+                : "#168F83";
+
+            const baseRoute = L.geoJSON(routeGeometry as never, {
                 style: {
-                    color: resolvedMapThemeRef.current === "dark"
-                        ? "#C5A8FF"
-                        : "#168F83",
+                    color: routeColor,
                     weight: 6,
                     opacity: 0.92,
+                    lineCap: "round",
+                    lineJoin: "round",
                 },
-            }).addTo(map);
+            }).addTo(routeGroup);
 
-            routeLayer.current = layer as unknown as LayerGroup;
+            if (journeyRunning) {
+                L.geoJSON(routeGeometry as never, {
+                    style: {
+                        color: routeColor,
+                        weight: 8,
+                        opacity: 0.9,
+                        dashArray: "13 19",
+                        lineCap: "round",
+                        lineJoin: "round",
+                        className: "route-flow",
+                    },
+                }).addTo(routeGroup);
+            }
+
+            routeGroup.addTo(map);
+            routeLayer.current = routeGroup;
 
             try {
-                map.fitBounds(layer.getBounds(), {
+                map.fitBounds(baseRoute.getBounds(), {
                     padding: [55, 55],
                     maxZoom: 17,
                 });
@@ -885,7 +907,7 @@ export default function MapView({
         return () => {
             cancelled = true;
         };
-    }, [routeGeometry]);
+    }, [routeGeometry, journeyRunning]);
 
     /* =====================================================
        SIMULATED JOURNEY MARKER
